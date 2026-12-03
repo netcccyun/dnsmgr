@@ -147,6 +147,47 @@
             text-align: left;
         }
 
+        .db-type {
+            display: flex;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .db-type label {
+            flex: 1;
+            padding: 12px 0;
+            cursor: pointer;
+            color: #3C5675;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .db-type input {
+            display: none;
+        }
+
+        .db-type label.active {
+            background: #4e73df;
+            color: #fff;
+        }
+
+        .db-type label.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .db-tips {
+            background: #fff8e6;
+            color: #8a6d3b;
+            border: 1px solid #f0d58c;
+            border-radius: 4px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            text-align: left;
+            font-size: 13px;
+        }
+
     </style>
 </head>
 
@@ -163,7 +204,24 @@
             <div id="error" style="display:none"></div>
             <div id="success" style="display:none"></div>
             {if $dbconfig!='1'}
-            <div class="form-group">
+            <div class="db-type">
+                <label class="active"><input type="radio" name="db_type" value="mysql" checked> MySQL</label>
+                <label class="{$sqlite_support?'':'disabled'}" title="{$sqlite_support?'':'当前PHP未安装pdo_sqlite扩展'}"><input type="radio" name="db_type" value="sqlite" {$sqlite_support?'':'disabled'}> SQLite</label>
+            </div>
+
+            <div class="db-tips" id="sqlite-tips" style="display:none">
+                SQLite 无需单独安装数据库服务，数据保存在 database/dnsmgr.db 文件中，适合个人或小规模使用。<br>
+                <b>注意：SQLite 模式下不支持「容灾切换」功能</b>，且安装后无法切换数据库类型。
+            </div>
+
+            <div class="form-group" id="sqlite-group" style="display:none">
+                <div class="form-field">
+                    <label>数据表前缀</label>
+                    <input type="text" name="sqlite_prefix" value="dnsmgr_" disabled>
+                </div>
+            </div>
+
+            <div class="form-group" id="mysql-group">
                 <div class="form-field">
                     <label>MySQL 数据库地址</label>
                     <input type="text" name="mysql_host" value="localhost" required="">
@@ -194,6 +252,10 @@
                     <input type="text" name="mysql_prefix" value="dnsmgr_">
                 </div>
             </div>
+            {elseif $is_sqlite}
+            <div class="db-tips">
+                当前使用 SQLite 数据库，<b>SQLite 模式下不支持「容灾切换」功能</b>，如需使用请改用 MySQL。
+            </div>
             {/if}
 
             <div class="form-group">
@@ -219,6 +281,15 @@
 <script src="/static/js/jquery-3.7.1.min.js"></script>
 <script>
     $(function () {
+        $('input[name=db_type]').on('change', function () {
+            var sqlite = this.value === 'sqlite';
+            $('.db-type label').removeClass('active');
+            $(this).parent().addClass('active');
+            $('#sqlite-tips, #sqlite-group').toggle(sqlite);
+            $('#mysql-group').toggle(!sqlite);
+            $('#sqlite-group input').prop('disabled', !sqlite);
+            $('#mysql-group input').prop('disabled', sqlite);
+        });
         $('form').on('submit', function (e) {
             e.preventDefault();
             var form = this;
@@ -235,7 +306,7 @@
                 success: function (ret) {
                     if (ret.code == 1) {
                         $error.hide();
-                        $(".form-group", form).remove();
+                        $(".form-group, .db-type, .db-tips", form).remove();
                         $button.remove();
                         $("#success").text(ret.msg).show();
                         $("#warmtips").show();

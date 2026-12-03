@@ -12,7 +12,7 @@
 }
 </style>
 <div class="row">
-	<div class="col-md-3 col-xs-6">
+	<div class="col-md-{:is_sqlite()?4:3} col-xs-6">
 		<!-- small box -->
 		<div class="small-box bg-aqua">
 		<div class="inner">
@@ -26,7 +26,8 @@
 		</div>
 	</div>
 	<!-- ./col -->
-	<div class="col-md-3 col-xs-6">
+	{if !is_sqlite()}
+	<div class="col-md-{:is_sqlite()?4:3} col-xs-6">
 		<!-- small box -->
 		<div class="small-box bg-green">
 		<div class="inner">
@@ -39,8 +40,9 @@
 		<a href="/dmonitor/task" class="small-box-footer">More info <i class="fa fa-arrow-circle-right"></i></a>
 		</div>
 	</div>
+	{/if}
 	<!-- ./col -->
-	<div class="col-md-3 col-xs-6">
+	<div class="col-md-{:is_sqlite()?4:3} col-xs-6">
 		<!-- small box -->
 		<div class="small-box bg-yellow">
 		<div class="inner">
@@ -54,7 +56,7 @@
 		</div>
 	</div>
 	<!-- ./col -->
-	<div class="col-md-3 col-xs-6">
+	<div class="col-md-{:is_sqlite()?4:3} col-xs-6">
 		<!-- small box -->
 		<div class="small-box bg-red">
 		<div class="inner">
@@ -75,6 +77,7 @@
         <div id="browser-notice"></div>
     </div>
     <div class="col-md-4 col-sm-12">
+        {if !is_sqlite()}
         <div class="box box-primary">
             <div class="box-header with-border">
                 <i class="fa fa-heartbeat fa-fw"></i>
@@ -88,6 +91,7 @@
 				<li><a href="/dmonitor/task?status=1">健康状况异常<span class="pull-right badge bg-red" id="dmonitor_status_1">0</span></a></li>
             </ul>
         </div>
+        {/if}
 		<div class="box box-info">
             <div class="box-header with-border">
                 <i class="fa fa-globe fa-fw"></i>

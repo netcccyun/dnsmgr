@@ -630,7 +630,10 @@ function getDomainDate($domain)
 
 function checkTableExists($table)
 {
-    $prefix = env('database.prefix', 'dnsmgr_');
-    $res = Db::query("SHOW TABLES LIKE '" . $prefix . $table . "'");
-    return !empty($res);
+    return \app\lib\DbHelper::tableExists($table);
+}
+
+function is_sqlite()
+{
+    return \app\lib\DbHelper::isSqlite();
 }

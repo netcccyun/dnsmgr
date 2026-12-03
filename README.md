@@ -31,7 +31,7 @@
 
 * 从[Release](https://github.com/netcccyun/dnsmgr/releases)页面下载安装包
 
-* 运行环境要求PHP8.0+，MySQL5.6+
+* 运行环境要求PHP8.0+，MySQL5.6+ or SQLite
 
 * 设置网站运行目录为`public`
 

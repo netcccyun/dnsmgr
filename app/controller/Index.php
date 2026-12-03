@@ -3,6 +3,7 @@
 namespace app\controller;
 
 use app\BaseController;
+use app\lib\DbHelper;
 use Exception;
 use think\facade\Db;
 use think\facade\View;
@@ -23,16 +24,19 @@ class Index extends BaseController
                 } else {
                     $stat['domains'] = Db::name('domain')->where('name', 'in', $this->request->user['permission'])->count();
                 }
-                $stat['tasks'] = Db::name('dmtask')->count();
                 $stat['certs'] = Db::name('cert_order')->count();
                 $stat['deploys'] = Db::name('cert_deploy')->count();
 
-                $run_time = config_get('run_time', null, true);
-                $run_state = $run_time ? (time() - strtotime($run_time) > 10 ? 0 : 1) : 0;
-                $stat['dmonitor_state'] = $run_state;
-                $stat['dmonitor_active'] = Db::name('dmtask')->where('active', 1)->count();
-                $stat['dmonitor_status_0'] = Db::name('dmtask')->where('status', 0)->count();
-                $stat['dmonitor_status_1'] = Db::name('dmtask')->where('status', 1)->count();
+                // SQLite 模式下不支持容灾切换
+                if (!DbHelper::isSqlite()) {
+                    $stat['tasks'] = Db::name('dmtask')->count();
+                    $run_time = config_get('run_time', null, true);
+                    $run_state = $run_time ? (time() - strtotime($run_time) > 10 ? 0 : 1) : 0;
+                    $stat['dmonitor_state'] = $run_state;
+                    $stat['dmonitor_active'] = Db::name('dmtask')->where('active', 1)->count();
+                    $stat['dmonitor_status_0'] = Db::name('dmtask')->where('status', 0)->count();
+                    $stat['dmonitor_status_1'] = Db::name('dmtask')->where('status', 1)->count();
+                }
 
                 $stat['optimizeip_active'] = Db::name('optimizeip')->where('active', 1)->count();
                 $stat['optimizeip_status_1'] = Db::name('optimizeip')->where('status', 1)->count();
@@ -56,8 +60,7 @@ class Index extends BaseController
             $this->db_update();
         }
 
-        $tmp = 'version()';
-        $mysqlVersion = Db::query("select version()")[0][$tmp];
+        $mysqlVersion = DbHelper::version();
         $info = [
             'framework_version' => app()->version(),
             'php_version' => PHP_VERSION,
@@ -73,13 +76,8 @@ class Index extends BaseController
 
     private function db_update()
     {
-        $sqls = file_get_contents(app()->getAppPath() . 'sql/update.sql');
-        $mysql_prefix = env('database.prefix', 'dnsmgr_');
-        $sqls = explode(';', $sqls);
+        $sqls = DbHelper::loadSqlFile(app()->getAppPath() . 'sql/update.sql', DbHelper::prefix(), DbHelper::isSqlite());
         foreach ($sqls as $value) {
-            $value = trim($value);
-            if (empty($value)) continue;
-            $value = str_replace('dnsmgr_', $mysql_prefix, $value);
             try {
                 Db::execute($value);
             } catch (Exception $e) {

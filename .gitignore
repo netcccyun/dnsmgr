@@ -7,3 +7,4 @@
 /.codex-tmp/dns-panel-ref/
 /runtime
 !/runtime/.gitignore
+/database

@@ -2,6 +2,7 @@
 
 namespace app\lib\mcp;
 
+use app\lib\DbHelper;
 use think\facade\Db;
 
 /**
@@ -28,6 +29,8 @@ class ToolRegistry
     {
         foreach (glob(__DIR__ . '/tools/*.php') as $file) {
             foreach (require $file as $tool) {
+                // SQLite 模式下不支持容灾切换
+                if (str_starts_with($tool['name'], 'dmonitor_') && DbHelper::isSqlite()) continue;
                 $this->tools[$tool['name']] = $tool;
             }
         }

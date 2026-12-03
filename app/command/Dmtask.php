@@ -28,6 +28,14 @@ class Dmtask extends Command
         $res = Db::name('config')->cache('configs', 0)->column('value', 'key');
         Config::set($res, 'sys');
 
+        if (\app\lib\DbHelper::isSqlite()) {
+            $output->writeln('[Info] SQLite数据库模式下不支持容灾切换功能，进程不执行任务');
+            // 保持进程空闲而非退出，避免被 supervisor 等进程守护反复重启
+            while (true) {
+                sleep(3600);
+            }
+        }
+
         config_set('run_error', '');
         if (!extension_loaded('swoole')) {
             $output->writeln('[Error] 未安装Swoole扩展');

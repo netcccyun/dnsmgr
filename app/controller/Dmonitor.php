@@ -3,12 +3,24 @@
 namespace app\controller;
 
 use app\BaseController;
+use app\lib\DbHelper;
+use think\exception\HttpResponseException;
+use think\Response;
 use think\facade\Db;
 use think\facade\View;
 use think\facade\Cache;
 
 class Dmonitor extends BaseController
 {
+    protected function initialize()
+    {
+        parent::initialize();
+        if (DbHelper::isSqlite()) {
+            $res = $this->alert('error', 'SQLite数据库模式下不支持容灾切换功能，如需使用请改用MySQL数据库');
+            throw new HttpResponseException($res instanceof Response ? $res : response($res));
+        }
+    }
+
     public function overview()
     {
         if (!checkPermission(2)) return $this->alert('error', '无权限');
@@ -259,8 +271,8 @@ class Dmonitor extends BaseController
         if ($this->request->isPost()) {
             $days = input('post.days/d');
             if (!$days || $days < 0) return json(['code' => -1, 'msg' => '参数错误']);
-            Db::execute("DELETE FROM `" . config('database.connections.mysql.prefix') . "dmlog` WHERE `date`<'" . date("Y-m-d H:i:s", strtotime("-" . $days . " days")) . "'");
-            Db::execute("OPTIMIZE TABLE `" . config('database.connections.mysql.prefix') . "dmlog`");
+            Db::name('dmlog')->where('date', '<', date("Y-m-d H:i:s", strtotime("-" . $days . " days")))->delete();
+            DbHelper::optimizeTable('dmlog');
             return json(['code' => 0, 'msg' => '清理成功']);
         }
     }
