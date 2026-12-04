@@ -4,10 +4,14 @@ namespace app\lib\cert;
 
 use app\lib\CertInterface;
 use app\lib\acme\ACMECert;
+use app\lib\acme\ResumableOrderKey;
+use app\lib\acme\UsesResumableOrderKey;
 use Exception;
 
-class google implements CertInterface
+class google implements CertInterface, ResumableOrderKey
 {
+    use UsesResumableOrderKey;
+
     private $directories = array(
         'live' => 'https://dv.acme-v02.api.pki.goog',
         'staging' => 'https://dv.acme-v02.test-api.pki.goog'
@@ -98,13 +102,7 @@ class google implements CertInterface
     {
         if (empty($domainList)) throw new Exception('域名列表不能为空');
 
-        if ($keytype == 'ECC') {
-            if (empty($keysize)) $keysize = '384';
-            $private_key = $this->ac->generateECKey($keysize);
-        } else {
-            if (empty($keysize)) $keysize = '2048';
-            $private_key = $this->ac->generateRSAKey($keysize);
-        }
+        $private_key = $this->getOrderPrivateKey($order, $keytype, $keysize);
         $fullchain = $this->ac->finalizeOrder($domainList, $order, $private_key);
 
         $certInfo = openssl_x509_parse($fullchain, true);
