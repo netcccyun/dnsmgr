@@ -257,6 +257,18 @@ class ACMECert extends ACMEv2
 
 	public function finalizeOrder($domains, $order, $pem)
 	{
+		if (empty($order['location'])) {
+			throw new Exception('Missing ACME order URL');
+		}
+		$current = $this->request($order['location'])['body'];
+		$status = $current['status'] ?? 'unknown';
+		if ($status === 'valid' || $status === 'processing') {
+			return $this->downloadFinalizedOrder($order['location'], $current, $pem);
+		}
+		if ($status !== 'ready') {
+			throw new Exception('ACME order is not ready for finalization: ' . $status);
+		}
+
 		// autodetect if Private Key or CSR is used
 		if ($key = openssl_pkey_get_private($pem)) { // Private Key detected
 			if (PHP_MAJOR_VERSION < 8) openssl_free_key($key);
@@ -273,25 +285,43 @@ class ACMECert extends ACMEv2
 				$csr = $pem;
 			}
 		} else {
-			throw new Exception('Could not load Private Key or CSR (' . $this->get_openssl_error() . '): ' . $pem);
+			throw new Exception('Could not load Private Key or CSR (' . $this->get_openssl_error() . ')');
 		}
 
 		$this->log('Finalizing Order');
 
-		$ret = $this->request($order['finalize'], array(
-			'csr' => $this->base64url($this->pem2der($csr))
-		));
-		$ret = $ret['body'];
-
-		if (isset($ret['certificate'])) {
-			return $this->request_certificate($ret);
+		try {
+			$ret = $this->request($current['finalize'] ?? $order['finalize'], array(
+				'csr' => $this->base64url($this->pem2der($csr))
+			))['body'];
+		} catch (ACME_Exception $e) {
+			if ($e->getType() !== 'urn:ietf:params:acme:error:orderNotReady') throw $e;
+			// The order may have advanced between reading it and submitting the CSR.
+			$ret = $this->request($order['location'])['body'];
+			if (!in_array($ret['status'] ?? null, ['processing', 'valid'], true)) throw $e;
 		}
 
-		if ($this->poll('processing', $order['location'], $ret)) {
-			return $this->request_certificate($ret);
+		return $this->downloadFinalizedOrder($order['location'], $ret, $pem);
+	}
+
+	private function downloadFinalizedOrder($location, $order, $pem)
+	{
+		if (($order['status'] ?? null) === 'processing') {
+			$this->poll('processing', $location, $order);
+		}
+		if (($order['status'] ?? null) !== 'valid' || empty($order['certificate'])) {
+			throw new Exception('ACME order did not issue a certificate');
 		}
 
-		throw new Exception('Order failed');
+		$chain = $this->request_certificate($order);
+		$requestKey = openssl_pkey_get_private($pem) ?: openssl_csr_get_public_key($pem);
+		$certificateKey = openssl_pkey_get_public($chain);
+		$requestDetails = $requestKey ? openssl_pkey_get_details($requestKey) : false;
+		$certificateDetails = $certificateKey ? openssl_pkey_get_details($certificateKey) : false;
+		if (!$requestDetails || !$certificateDetails || $requestDetails['key'] !== $certificateDetails['key']) {
+			throw new Exception('已签发证书与原 CSR 的密钥不匹配，请重置订单并重新申请');
+		}
+		return $chain;
 	}
 
 	public function finalizeOrders($domains, $order, $pem)

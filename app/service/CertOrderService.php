@@ -5,6 +5,7 @@ namespace app\service;
 use Exception;
 use think\facade\Db;
 use app\lib\CertHelper;
+use app\lib\acme\ResumableOrderKey;
 use app\utils\CertDnsUtils;
 
 /**
@@ -185,14 +186,14 @@ class CertOrderService
         Db::name('cert_order')->where('id', $this->order['id'])->update(['islock' => 0]);
     }
 
-    private function saveResult($status, $error = null, $retrytime = null)
+    private function saveResult($status, $error = null, $retrytime = null, array $fields = [])
     {
         $this->order['status'] = $status;
         if (!empty($error) && strlen($error) > 300) {
             $error = mb_strcut($error, 0, 300);
         }
         $update = ['status' => $status, 'error' => $error ? str_replace(["\r", "\n"], '', $error) : null, 'updatetime' => date('Y-m-d H:i:s'), 'retrytime' => $retrytime];
-        $res = Db::name('cert_order')->where('id', $this->order['id'])->data($update);
+        $res = Db::name('cert_order')->where('id', $this->order['id'])->data($update + $fields);
         if ($status < 0 || $retrytime) {
             $this->order['retry']++;
             $res->inc('retry');
@@ -358,14 +359,25 @@ class CertOrderService
     public function finalizeOrder()
     {
         try {
+            if ($this->client instanceof ResumableOrderKey && empty($this->info[ResumableOrderKey::FIELD])) {
+                $this->info[ResumableOrderKey::FIELD] = $this->client->getOrderPrivateKey(
+                    $this->info ?? [], $this->order['keytype'], $this->order['keysize']
+                );
+                // Store the key before contacting the CA. A lost response must not cause key rotation.
+                Db::name('cert_order')->where('id', $this->order['id'])->update(['info' => json_encode($this->info, JSON_THROW_ON_ERROR)]);
+            }
             $result = $this->client->finalizeOrder($this->domainList, $this->info, $this->order['keytype'], $this->order['keysize']);
         } catch (Exception $e) {
             $this->saveResult(-7, $e->getMessage());
             throw $e;
         }
         $this->order['issuer'] = $result['issuer'];
-        Db::name('cert_order')->where('id', $this->order['id'])->update(['fullchain' => $result['fullchain'], 'privatekey' => $result['private_key'], 'issuer' => $result['issuer'], 'issuetime' => date('Y-m-d H:i:s', $result['validFrom']), 'expiretime' => date('Y-m-d H:i:s', $result['validTo'])]);
-        $this->saveResult(3);
+        $fields = ['fullchain' => $result['fullchain'], 'privatekey' => $result['private_key'], 'issuer' => $result['issuer'], 'issuetime' => date('Y-m-d H:i:s', $result['validFrom']), 'expiretime' => date('Y-m-d H:i:s', $result['validTo'])];
+        if (isset($this->info[ResumableOrderKey::FIELD])) {
+            unset($this->info[ResumableOrderKey::FIELD]);
+            $fields['info'] = json_encode($this->info, JSON_THROW_ON_ERROR);
+        }
+        $this->saveResult(3, null, null, $fields);
         $this->resetRetry();
     }
 
