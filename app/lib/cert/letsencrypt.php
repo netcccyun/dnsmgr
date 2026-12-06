@@ -4,10 +4,14 @@ namespace app\lib\cert;
 
 use app\lib\CertInterface;
 use app\lib\acme\ACMECert;
+use app\lib\acme\ResumableOrderKey;
+use app\lib\acme\UsesResumableOrderKey;
 use Exception;
 
-class letsencrypt implements CertInterface
+class letsencrypt implements CertInterface, ResumableOrderKey
 {
+    use UsesResumableOrderKey;
+
     private $directories = array(
         'live' => 'https://acme-v02.api.letsencrypt.org/directory',
         'staging' => 'https://acme-staging-v02.api.letsencrypt.org/directory'
@@ -86,13 +90,7 @@ class letsencrypt implements CertInterface
     {
         if (empty($domainList)) throw new Exception('域名列表不能为空');
 
-        if ($keytype == 'ECC') {
-            if (empty($keysize)) $keysize = '384';
-            $private_key = $this->ac->generateECKey($keysize);
-        } else {
-            if (empty($keysize)) $keysize = '2048';
-            $private_key = $this->ac->generateRSAKey($keysize);
-        }
+        $private_key = $this->getOrderPrivateKey($order, $keytype, $keysize);
         $fullchain = $this->ac->finalizeOrder($domainList, $order, $private_key);
 
         $certInfo = openssl_x509_parse($fullchain, true);

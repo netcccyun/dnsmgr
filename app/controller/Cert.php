@@ -264,6 +264,7 @@ class Cert extends BaseController
 
         $list = [];
         foreach ($rows as $row) {
+            unset($row['info']);
             if (!empty($row['type']) && isset(CertHelper::$cert_config[$row['type']])) {
                 $row['typename'] = CertHelper::$cert_config[$row['type']]['name'];
                 $row['icon'] = CertHelper::$cert_config[$row['type']]['icon'];
