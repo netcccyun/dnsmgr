@@ -372,6 +372,21 @@ location / {
         2 => '云服务商的SSL证书',
     ];
 
+    // The first size for each algorithm is the default for a new certificate.
+    public static function getOrderKeySizes($type)
+    {
+        $options = ['RSA' => [2048, 3072, 4096], 'ECC' => [256, 384]];
+        if ($type === 'tencent') $options = ['RSA' => [2048], 'ECC' => [256]];
+        if ($type === 'aliyun') $options['ECC'] = [256];
+        if ($type === 'ucloud') $options['RSA'] = [2048, 3072];
+        foreach (['RSA' => 3072, 'ECC' => 384] as $algorithm => $preferred) {
+            $sizes = $options[$algorithm];
+            $default = in_array($preferred, $sizes, true) ? $preferred : max($sizes);
+            $options[$algorithm] = array_merge([$default], array_diff($sizes, [$default]));
+        }
+        return $options;
+    }
+
     public static function getList()
     {
         return self::$cert_config;

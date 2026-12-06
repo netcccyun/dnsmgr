@@ -61,9 +61,7 @@ class aliyun implements CertInterface
         if (empty($data['ContactList'])) throw new Exception('联系人列表为空，请先添加联系人');
         $contactId = $data['ContactList'][0]['ContactId'];
 
-        if ($keytype == 'ECC') $KeyAlgorithm = 'ECC_256';
-        else if ($keysize == '3072') $KeyAlgorithm = 'RSA_3072';
-        else $KeyAlgorithm = 'RSA_2048';
+        $KeyAlgorithm = $keytype == 'ECC' ? 'ECC_256' : 'RSA_' . $keysize;
         $param = [
             'Action' => 'UpdateInstance',
             'InstanceId' => $instanceId,

@@ -12,6 +12,6 @@ trait UsesResumableOrderKey
 
         return $keytype == 'ECC'
             ? $this->ac->generateECKey($keysize ?: '384')
-            : $this->ac->generateRSAKey($keysize ?: '2048');
+            : $this->ac->generateRSAKey($keysize ?: '3072');
     }
 }
