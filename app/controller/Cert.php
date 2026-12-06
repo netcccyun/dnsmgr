@@ -340,7 +340,7 @@ class Cert extends BaseController
             } else {
                 $order = [
                     'aid' => $aid,
-                    'keytype' => input('post.keytype'),
+                    'keytype' => input('post.keytype', 'RSA'),
                     'keysize' => input('post.keysize'),
                     'addtime' => date('Y-m-d H:i:s'),
                     'issuer' => '',
@@ -401,10 +401,11 @@ class Cert extends BaseController
                 ];
             } else {
                 $domains = input('post.domains', [], 'trim');
+                $keytype = input('post.keytype', $row['keytype']);
                 $order = [
                     'aid' => $aid,
-                    'keytype' => input('post.keytype'),
-                    'keysize' => input('post.keysize'),
+                    'keytype' => $keytype,
+                    'keysize' => input('post.keysize', $keytype === $row['keytype'] ? $row['keysize'] : null),
                     'updatetime' => date('Y-m-d H:i:s'),
                 ];
                 $domains = array_map('trim', $domains);
@@ -506,12 +507,17 @@ class Cert extends BaseController
         return json(['code' => -3]);
     }
 
-    private function check_order($order, $domains)
+    private function check_order(&$order, $domains)
     {
         $account = Db::name('cert_account')->where('id', $order['aid'])->find();
         if (!$account) return ['code' => -1, 'msg' => 'SSL证书账户不存在'];
         if (empty($account['type']) || !isset(CertHelper::$cert_config[$account['type']])) {
             return ['code' => -1, 'msg' => 'SSL证书账户类型不存在'];
+        }
+        $sizes = is_string($order['keytype']) ? (CertHelper::getOrderKeySizes($account['type'])[$order['keytype']] ?? []) : [];
+        if ($order['keysize'] === null) $order['keysize'] = $sizes[0] ?? null;
+        if (!is_scalar($order['keysize']) || !in_array((string)$order['keysize'], array_map('strval', $sizes), true)) {
+            return ['code' => -1, 'msg' => '该证书账户不支持所选的签名算法或密钥长度'];
         }
         $max_domains = CertHelper::$cert_config[$account['type']]['max_domains'];
         $wildcard = CertHelper::$cert_config[$account['type']]['wildcard'];
@@ -637,8 +643,10 @@ class Cert extends BaseController
         }
 
         $accounts = [];
+        $orderKeySizes = [0 => CertHelper::getOrderKeySizes(null)];
         foreach (Db::name('cert_account')->where('deploy', 0)->select() as $row) {
             if (empty($row['type']) || !isset(CertHelper::$cert_config[$row['type']])) continue;
+            $orderKeySizes[$row['id']] = CertHelper::getOrderKeySizes($row['type']);
             $accounts[$row['id']] = ['name' => $row['id'] . '_' . CertHelper::$cert_config[$row['type']]['name'], 'type' => $row['type']];
             if (!empty($row['remark'])) {
                 $accounts[$row['id']]['name'] .= '（' . $row['remark'] . '）';
@@ -646,6 +654,7 @@ class Cert extends BaseController
         }
         View::assign('accounts', $accounts);
 
+        View::assign('orderKeySizes', $orderKeySizes);
         View::assign('info', $order);
         View::assign('action', $action);
         return View::fetch();

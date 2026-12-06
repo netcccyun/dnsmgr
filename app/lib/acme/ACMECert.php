@@ -385,7 +385,7 @@ class ACMECert extends ACMEv2
 		return $pem;
 	}
 
-	public function generateRSAKey($bits = 2048)
+	public function generateRSAKey($bits = 3072)
 	{
 		return $this->generateKey(array(
 			'private_key_bits' => (int)$bits,

@@ -103,7 +103,7 @@ return [
     [
         'name' => 'cert_order_manage',
         'title' => '管理SSL证书订单',
-        'description' => "添加、修改、删除SSL证书订单，执行证书申请、重置、吊销等操作。\n添加自动申请订单：aid=证书账户ID，domains=域名列表，keytype=RSA 或 ECC，keysize：RSA 为 2048/3072，ECC 为 256/384。添加后调用 process 开始申请。\n上传已有证书（手动续期）：aid=-1，fullchain=证书链PEM，privatekey=私钥PEM。",
+        'description' => "添加、修改、删除SSL证书订单，执行证书申请、重置、吊销等操作。\n添加自动申请订单：aid=证书账户ID，domains=域名列表，keytype=RSA 或 ECC，keysize：RSA 为 2048/3072/4096（默认 3072），ECC 为 256/384（默认 384），具体以证书账户支持的档位为准。添加后调用 process 开始申请。\n上传已有证书（手动续期）：aid=-1，fullchain=证书链PEM，privatekey=私钥PEM。",
         'destructive' => true,
         'properties' => [
             'id' => T::int('证书订单ID'),
@@ -111,7 +111,7 @@ return [
             'aid' => T::int('证书账户ID，-1 表示上传已有证书'),
             'domains' => T::arr('绑定域名列表，支持通配符，如 ["example.com", "*.example.com"]'),
             'keytype' => T::str('密钥类型', ['RSA', 'ECC']),
-            'keysize' => T::str('密钥长度', ['2048', '3072', '256', '384']),
+            'keysize' => T::str('密钥长度，省略时使用所选账户和算法的默认值', ['2048', '3072', '4096', '256', '384']),
             'fullchain' => T::str('aid=-1：证书链PEM'),
             'privatekey' => T::str('aid=-1：私钥PEM'),
             'isauto' => T::bool('set_auto：是否自动续期'),
@@ -123,7 +123,6 @@ return [
                 'desc' => '添加证书订单（aid 必填）',
                 'call' => [Cert::class, 'order_op'],
                 'route' => ['action' => 'add'],
-                'defaults' => ['keytype' => 'RSA', 'keysize' => '2048'],
             ],
             'edit' => [
                 'desc' => '修改证书订单（id 必填，未传字段保持不变）',
@@ -139,7 +138,7 @@ return [
                         if (!isset($args['privatekey'])) $args['privatekey'] = $row['privatekey'];
                     } else {
                         if (!isset($args['keytype'])) $args['keytype'] = $row['keytype'];
-                        if (!isset($args['keysize'])) $args['keysize'] = $row['keysize'];
+                        if (!isset($args['keysize']) && $args['keytype'] === $row['keytype']) $args['keysize'] = $row['keysize'];
                         if (!isset($args['domains'])) {
                             $args['domains'] = Db::name('cert_domain')->where('oid', $row['id'])->order('sort', 'ASC')->column('domain');
                         }
