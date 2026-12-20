@@ -17,7 +17,7 @@ class CloudflareEnhanceService
     {
         $this->email = trim((string)($config['email'] ?? ''));
         $this->apiKey = preg_replace('/\s+/', '', trim((string)($config['apikey'] ?? '')));
-        $this->auth = isset($config['auth']) ? intval($config['auth']) : (preg_match('/^[0-9a-f]+$/i', $this->apiKey) ? 0 : 1);
+        $this->auth = \app\lib\CloudflareAuth::resolve($config['auth'] ?? null, $this->apiKey);
         $this->proxy = isset($config['proxy']) && strval($config['proxy']) === '1';
         $this->accountId = trim((string)($config['account_id'] ?? ''));
     }

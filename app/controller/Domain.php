@@ -539,7 +539,7 @@ class Domain extends BaseController
         } else {
             $domainRecords = $dns->getDomainRecords($page, $limit, $keyword, $subdomain, $value, $type, $line, $status);
         }
-        if (!$domainRecords) return json(['total' => 0, 'rows' => []]);
+        if (!$domainRecords) return json(['code' => -1, 'msg' => '获取记录列表失败，' . $dns->getError()], 502);
 
         if (empty($keyword) && empty($subdomain) && empty($type) && isNullOrEmpty($line) && empty($status) && empty($value) && $domainRecords['total'] != $drow['recordcount']) {
             Db::name('domain')->where('id', $id)->update(['recordcount' => $domainRecords['total']]);

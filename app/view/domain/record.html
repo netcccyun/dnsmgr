@@ -265,6 +265,10 @@ $(document).ready(function(){
 
 	$("#listTable").bootstrapTable({
 		url: '/record/data/{$domainId}',
+        onLoadError: function(status, xhr) {
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.msg;
+            layer.alert(htmlEscape(message || '获取记录列表失败，请检查 DNS 账户配置'), {icon: 2});
+        },
 		pageNumber: pageNumber,
 		pageSize: pageSize,
 		classes: 'table table-striped table-hover table-bordered',

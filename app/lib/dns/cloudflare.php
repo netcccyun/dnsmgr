@@ -22,7 +22,7 @@ class cloudflare implements DnsInterface
         $this->domain = $config['domain'];
         $this->domainid = $config['domainid'];
         $this->proxy = isset($config['proxy']) ? $config['proxy'] == 1 : false;
-        $this->auth = isset($config['auth']) ? intval($config['auth']) : (preg_match('/^[0-9a-f]+$/i', $this->ApiKey) ? 0 : 1);
+        $this->auth = \app\lib\CloudflareAuth::resolve($config['auth'] ?? null, $this->ApiKey);
     }
 
     /**
