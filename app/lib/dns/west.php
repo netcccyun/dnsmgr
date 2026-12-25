@@ -112,9 +112,36 @@ class west implements DnsInterface
     //修改解析记录
     public function updateDomainRecord($RecordId, $Name, $Type, $Value, $Line = '0', $TTL = 600, $MX = 1, $Weight = null, $Remark = null)
     {
-        $param = ['act' => 'moddnsrecord', 'domain' => $this->domain, 'id' => $RecordId, 'type' => $this->convertType($Type), 'value' => $Value, 'level' => $MX, 'ttl' => intval($TTL), 'line' => $Line];
+        $Type = $this->convertType($Type);
+        //moddnsrecord 接口不支持修改主机名、类型和线路，需删除后重新添加
+        $old = $this->findRecord($RecordId);
+        if ($old && ($old['Name'] != $Name || strtoupper($old['Type']) != strtoupper($Type) || $old['Line'] != $Line)) {
+            if (!$this->deleteDomainRecord($RecordId)) return false;
+            $newid = $this->addDomainRecord($Name, $Type, $Value, $Line, $TTL, $MX);
+            if ($newid === false) {
+                $error = $this->error;
+                $this->addDomainRecord($old['Name'], $old['Type'], $old['Value'], $old['Line'], $old['TTL'], $old['MX']);
+                $this->setError($error);
+                return false;
+            }
+            return $newid;
+        }
+        $param = ['act' => 'moddnsrecord', 'domain' => $this->domain, 'id' => $RecordId, 'type' => $Type, 'value' => $Value, 'level' => $MX, 'ttl' => intval($TTL), 'line' => $Line];
         $data = $this->execute('/domain/', $param);
         return is_array($data);
+    }
+
+    private function findRecord($RecordId)
+    {
+        for ($page = 1; $page <= 10; $page++) {
+            $records = $this->getDomainRecords($page, 100);
+            if (!$records) return null;
+            foreach ($records['list'] as $row) {
+                if ($row['RecordId'] == $RecordId) return $row;
+            }
+            if (count($records['list']) < 100) break;
+        }
+        return null;
     }
 
     //修改解析记录备注
