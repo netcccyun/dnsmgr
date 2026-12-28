@@ -54,8 +54,8 @@
     <div class="form-group" v-show="set.aid!=-1">
         <label class="col-sm-3 control-label no-padding-right" is-required>密钥长度</label>
         <div class="col-sm-6">
-            <label class="radio-inline" v-for="size in keysizeList">
-                <input type="radio" name="keysize" :value="size" v-model="set.keysize" @change="explicitKeySize = true"> {{set.keytype == 'ECC' ? 'P-' + size : size + ' bit'}}
+            <label class="radio-inline" v-for="item in keysizeList">
+                <input type="radio" name="keysize" :value="item.value" v-model="set.keysize"> {{item.label}}
             </label>
         </div>
     </div>
@@ -83,12 +83,11 @@
 <script>
 var action = '{$action}';
 var info = {$info|json_encode|raw};
-var orderKeySizes = {$orderKeySizes|json_encode|raw};
 new Vue({
     el: '#app',
     data: {
         action: '{$action}',
-        explicitKeySize: false,
+        type: '',
         domains: '',
         set: {
             id: '',
@@ -100,21 +99,28 @@ new Vue({
             domains: [],
         },
         keytypeList: [
-            'RSA',
-            'ECC'
+            'ECC',
+            'RSA'
         ],
-    },
-    computed: {
-        keysizeList(){
-            return (orderKeySizes[this.set.aid] || orderKeySizes[0])[this.set.keytype] || [];
-        },
+        keysizeMap: [
+            {label:'2048 bit',value:'2048',type:'RSA'},
+            {label:'3072 bit',value:'3072',type:'RSA'},
+            {label:'4096 bit',value:'4096',type:'RSA'},
+            {label:'P-384',value:'384',type:'ECC'},
+            {label:'P-256',value:'256',type:'ECC'},
+        ],
+        keysizeList: [],
     },
     watch: {
-        keysizeList(sizes){
-            if(sizes.length && (!this.explicitKeySize || !sizes.includes(Number(this.set.keysize)))) {
-                this.set.keysize = sizes[0];
-                this.explicitKeySize = false;
-            }
+        'set.aid': function(val){
+            this.type = $('option:selected', 'select[name=aid]').data('type');
+        },
+        'set.keytype': function(val){
+            this.keysizeList = this.keysizeMap.filter((item) => {
+                return item.type == val;
+            })
+            if(!this.keysizeList.filter((item) => {return item.value == this.set.keysize}).length)
+                this.set.keysize = this.keysizeList[0].value;
         },
         domains: function(val){
             this.set.domains = val.split("\n").filter((item) => {
@@ -124,13 +130,12 @@ new Vue({
     },
     mounted() {
         if(this.action == 'edit'){
-            this.explicitKeySize = true;
             Object.keys(info).forEach((key) => {
                 this.$set(this.set, key, info[key])
             })
             this.domains = info.domains.join("\n");
         }else{
-            this.set.keytype = 'RSA';
+            this.set.keytype = 'ECC';
         }
         $("#taskform").bootstrapValidator({
             live: 'submitted',
