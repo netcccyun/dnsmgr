@@ -244,7 +244,7 @@ class bt implements DnsInterface
             return false;
         }
         $arr = json_decode($response, true);
-        if ($arr) {
+        if (isset($arr['code'])) {
             if ($arr['code'] == 0) {
                 return $arr['data'];
             } else {
