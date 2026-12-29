@@ -1306,6 +1306,39 @@ ctrl+x 保存退出<br/>',
                 ],
             ],
         ],
+        'ikuai' => [
+            'name' => '爱快路由',
+            'class' => 1,
+            'icon' => 'server.png',
+            'desc' => '更新爱快4.0管理页面的SSL证书',
+            'note' => '仅支持爱快4.0及以上版本，需要在爱快后台创建API令牌，且令牌拥有系统证书的读写权限',
+            'tasknote' => '系统会自动更新爱快管理页面使用的自定义SSL证书，并启用该证书',
+            'inputs' => [
+                'url' => [
+                    'name' => '面板地址',
+                    'type' => 'input',
+                    'placeholder' => '爱快管理页面地址',
+                    'note' => '填写规则如：https://192.168.1.1 ，非默认端口需加上端口号，不要带其他后缀',
+                    'required' => true,
+                ],
+                'token' => [
+                    'name' => 'API令牌',
+                    'type' => 'input',
+                    'placeholder' => '',
+                    'required' => true,
+                ],
+                'proxy' => [
+                    'name' => '使用代理服务器',
+                    'type' => 'radio',
+                    'options' => [
+                        '0' => '否',
+                        '1' => '是',
+                    ],
+                    'value' => '0'
+                ],
+            ],
+            'taskinputs' => [],
+        ],
         'k8s' => [
             'name' => 'K8S',
             'class' => 1,
