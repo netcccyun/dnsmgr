@@ -114,10 +114,10 @@
         </div>
     </div>
     <div v-for="(item,name) in inputs" v-show="isShow(item.show)">
-        <div class="form-group" v-if="item.type=='input'">
+        <div class="form-group" v-if="item.type=='input' || item.type=='password'">
             <label class="col-sm-3 control-label no-padding-right" :is-required="item.required">{{item.name}}</label>
             <div class="col-sm-6">
-                <input type="text" class="form-control" :name="name" v-model="config[name]" :placeholder="item.placeholder" :required="item.required" :disabled="item.disabled" :data-bv-id="item.validator=='id'" :data-bv-phone="item.validator=='phone'" :data-bv-numeric="item.validator=='numeric'" :data-bv-digits="item.validator=='digits'" :data-bv-integer="item.validator=='integer'" :data-bv-email="item.validator=='email'" :data-bv-uri="item.validator=='uri'" :min="item.min" :max="item.max"><span v-if="item.note" class="input-note" v-html="item.note"></span>
+                <input :type="item.type=='password' ? 'password' : 'text'" class="form-control" :name="name" v-model="config[name]" :placeholder="item.placeholder" :required="item.required" :disabled="item.disabled" :data-bv-id="item.validator=='id'" :data-bv-phone="item.validator=='phone'" :data-bv-numeric="item.validator=='numeric'" :data-bv-digits="item.validator=='digits'" :data-bv-integer="item.validator=='integer'" :data-bv-email="item.validator=='email'" :data-bv-uri="item.validator=='uri'" :min="item.min" :max="item.max"><span v-if="item.note" class="input-note" v-html="item.note"></span>
             </div>
         </div>
         <div class="form-group" v-if="item.type=='textarea'">
@@ -286,7 +286,7 @@ new Vue({
         submit(){
             var that=this;
             Object.keys(this.config).forEach((key) => {
-                if(this.config[key] && typeof this.config[key] == 'string'){
+                if(this.inputs[key].type != 'password' && this.config[key] && typeof this.config[key] == 'string'){
                     this.config[key] = this.trim(this.config[key]);
                 }
             })

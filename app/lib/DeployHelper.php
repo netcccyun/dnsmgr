@@ -2509,6 +2509,51 @@ ctrl+x 保存退出<br/>',
                 ],
             ],
         ],
+        'taixvyun' => [
+            'name' => '太虚云 CDN',
+            'class' => 2,
+            'icon' => 'taixvyun.svg',
+            'desc' => '上传证书并绑定到指定的太虚云加速域名',
+            'note' => '本系统会将<a href="https://www.taixvyun.com/control/" target="_blank" rel="noopener noreferrer">太虚云控制台</a>登录密码以明文保存在部署账户配置中。建议使用仅有证书管理和域名配置权限的专用子账号。',
+            'inputs' => [
+                'username' => [
+                    'name' => '登录账号',
+                    'type' => 'input',
+                    'placeholder' => '太虚云主账号或子账号',
+                    'required' => true,
+                ],
+                'password' => [
+                    'name' => '登录密码',
+                    'type' => 'password',
+                    'placeholder' => '太虚云控制台登录密码',
+                    'required' => true,
+                ],
+                'parent' => [
+                    'name' => '主账号 ID',
+                    'type' => 'input',
+                    'placeholder' => '使用子账号时填写，主账号登录请留空',
+                ],
+                'proxy' => [
+                    'name' => '使用代理服务器',
+                    'type' => 'radio',
+                    'options' => [
+                        '0' => '否',
+                        '1' => '是',
+                    ],
+                    'value' => '0',
+                ],
+            ],
+            'taskinputs' => [
+                'domain' => [
+                    'name' => '加速域名',
+                    'type' => 'tags',
+                    'placeholder' => '输入域名后回车添加，支持粘贴多个',
+                    'note' => '填写太虚云「加速域名」中的完整域名。泛域名只匹配同名的泛域名站点。',
+                    'required' => true,
+                ],
+            ],
+            'tasknote' => '请使用完整证书链（站点证书在前，中间证书在后），剩余有效期须超过 14 天。若站点已启用太虚云自动证书，任务会停止，不会关闭自动证书。',
+        ],
         'qzyun' => [
             'name' => '全栈云',
             'class' => 2,
