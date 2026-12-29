@@ -53,6 +53,14 @@ class TOTP
         $this->issuer = $issuer;
     }
 
+    /**
+     * 生成指定时间点的动态验证码。
+     */
+    public function code(?int $timestamp = null): string
+    {
+        return $this->at($this->getTimestamp($timestamp));
+    }
+
     public function verify(string $otp, ?int $timestamp = null, ?int $window = null): bool
     {
         $timestamp = $this->getTimestamp($timestamp);
