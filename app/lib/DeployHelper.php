@@ -1128,6 +1128,68 @@ class DeployHelper
                 ],
             ],
         ],
+        'ugreen' => [
+            'name' => '绿联NAS',
+            'class' => 1,
+            'icon' => 'ugospro.png',
+            'desc' => '更新绿联NAS（UGOS Pro）的SSL证书',
+            'note' => '使用管理员账号登录。账号开启二次验证时，需要填写身份验证器（TOTP）密钥。绿联的访问令牌（ugpoa_v1）只用于 OpenCLI，不能用于控制面板证书部署。',
+            'tasknote' => '系统会登录绿联NAS并导入证书。绿联UGOS不允许直接导入同名证书，续期时会先删除旧证书；证书已分配给服务时，会先临时切换到备用证书，导入完成后再切回。',
+            'inputs' => [
+                'url' => [
+                    'name' => '面板地址',
+                    'type' => 'input',
+                    'placeholder' => 'https://192.168.1.100:9443',
+                    'note' => '填写绿联NAS访问地址，不要带 /ugreen 等后缀。HTTPS默认端口9443，HTTP默认端口9999',
+                    'required' => true,
+                ],
+                'username' => [
+                    'name' => '登录账号',
+                    'type' => 'input',
+                    'placeholder' => '管理员账号',
+                    'required' => true,
+                ],
+                'password' => [
+                    'name' => '登录密码',
+                    'type' => 'input',
+                    'placeholder' => '',
+                    'required' => true,
+                ],
+                'otp_secret' => [
+                    'name' => '二次验证密钥',
+                    'type' => 'input',
+                    'placeholder' => '可留空',
+                    'note' => '账号开启身份验证器二次验证时填写，Base32 密钥',
+                ],
+                'proxy' => [
+                    'name' => '使用代理服务器',
+                    'type' => 'radio',
+                    'options' => [
+                        '0' => '否',
+                        '1' => '是',
+                    ],
+                    'value' => '0'
+                ],
+            ],
+            'taskinputs' => [
+                'replace' => [
+                    'name' => '同名证书处理',
+                    'type' => 'radio',
+                    'options' => [
+                        '1' => '自动替换（推荐）',
+                        '0' => '不替换，直接报错',
+                    ],
+                    'value' => '1',
+                    'required' => true,
+                ],
+                'standby' => [
+                    'name' => '备用证书CN',
+                    'type' => 'input',
+                    'placeholder' => '留空自动选择',
+                    'note' => '替换已分配给服务的证书时，先把服务临时切换到该证书。留空时优先使用绿联系统默认证书；必须与当前证书CN不同且未过期',
+                ],
+            ],
+        ],
         'lucky' => [
             'name' => 'Lucky',
             'class' => 1,
