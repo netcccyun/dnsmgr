@@ -99,6 +99,8 @@ docker pull swr.cn-east-3.myhuaweicloud.com/netcccyun/dnsmgr:latest
 
 ### docker-compose 部署
 
+> ⚠️ 安全警告：不要把 3306 暴露到公网。示例密码 123456 仅用于本地测试。生产环境请使用强密码、避免业务使用 root，并注意 Docker 端口映射会绕过 UFW，需配合 ufw-docker 或只绑定 127.0.0.1。
+
 ```
 services:
   dnsmgr-web:
@@ -106,7 +108,7 @@ services:
     stdin_open: true
     tty: true
     ports:
-      - 8081:80
+      - 127.0.0.1:8081:80
     volumes:
       - ./web:/app/www
     image: netcccyun/dnsmgr
@@ -119,13 +121,13 @@ services:
     container_name: dnsmgr-mysql
     restart: always
     ports:
-      - 3306:3306
+      - 127.0.0.1:3306:3306
     volumes:
       - ./mysql/conf/my.cnf:/etc/mysql/my.cnf
       - ./mysql/logs:/logs
       - ./mysql/data:/var/lib/mysql
     environment:
-      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_ROOT_PASSWORD=123456（注意改强密码！）
       - TZ=Asia/Shanghai
     image: mysql:5.7
     networks:
@@ -153,7 +155,7 @@ sql_mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_
 
 ```
 docker exec -it dnsmgr-mysql /bin/bash
-mysql -uroot -p123456
+mysql -uroot -p123456（此处的123456请改成你在 Docker Compose 里修改的强密码）
 create database dnsmgr;
 ```
 
