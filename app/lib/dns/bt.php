@@ -153,7 +153,7 @@ class bt implements DnsInterface
     //删除解析记录
     public function deleteDomainRecord($RecordId)
     {
-        $param = ['id' => $RecordId, 'domain_id' => $this->domainid, 'domain_type' => $this->domainType];
+        $param = ['record_id' => $RecordId, 'domain_id' => $this->domainid, 'domain_type' => $this->domainType];
         $data = $this->execute('/api/v1/dns/record/delete', $param);
         return $data !== false;
     }
