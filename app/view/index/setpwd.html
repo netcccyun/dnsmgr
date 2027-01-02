@@ -48,6 +48,58 @@
 <p>支持TOTP的认证软件：<a href="https://sj.qq.com/appdetail/com.tencent.authenticator" target="_blank" rel="noreferrer">腾讯身份验证器</a>、<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noreferrer">谷歌身份验证器</a>、<a href="https://www.microsoft.com/zh-cn/security/mobile-authenticator-app" target="_blank" rel="noreferrer">微软身份验证器</a>、<a href="https://github.com/freeotp" target="_blank" rel="noreferrer">FreeOTP</a></p>
 </div>
 </div>
+{if $passkey_login}
+<div class="panel panel-info">
+<div class="panel-heading"><h3 class="panel-title">Passkeys登录</h3></div>
+<div class="panel-body">
+	{if !empty($passkeys)}
+	<div class="table-responsive">
+	<table class="table table-striped table-hover">
+		<thead><tr><th>名称</th><th>绑定域名</th><th>绑定时间</th><th>最后使用</th><th>操作</th></tr></thead>
+		<tbody>
+		{foreach $passkeys as $row}
+		<tr>
+			<td>{$row.name}</td>
+			<td>{$row.rpid}</td>
+			<td>{$row.addtime}</td>
+			<td>{$row.lasttime ?: '从未使用'}</td>
+			<td><button type="button" class="btn btn-danger btn-xs" onclick="delete_passkey({$row.id})">删除</button></td>
+		</tr>
+		{/foreach}
+		</tbody>
+	</table>
+	</div>
+	{else}
+	<p class="text-muted">尚未绑定Passkey</p>
+	{/if}
+	<button type="button" class="btn btn-info" onclick="open_passkey()"><i class="fa fa-key"></i> 绑定Passkey</button>
+</div>
+<div class="panel-footer">
+<p><span class="glyphicon glyphicon-info-sign"></span> 绑定后，可在登录页面使用指纹、面容、设备PIN或安全密钥登录，无需输入密码和TOTP动态口令。需要使用域名通过HTTPS访问，且只能在绑定时所用的域名下登录。</p>
+</div>
+</div>
+<div class="modal" id="modal-passkey" data-backdrop="static" data-keyboard="false" aria-hidden="true">
+	<div class="modal-dialog" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+				<h4 class="modal-title">绑定Passkey</h4>
+			</div>
+			<div class="modal-body">
+				<form id="form-passkey" onsubmit="return bind_passkey()">
+					<div class="form-group">
+						<label>验证登录密码：</label>
+						<input type="password" class="form-control" id="passkey_password" placeholder="请输入登录密码" autocomplete="current-password" required/>
+					</div>
+					<input type="submit" value="开始绑定" class="btn btn-success btn-block"/>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{/if}
 <div class="modal" id="modal-totp" data-backdrop="static" data-keyboard="false" aria-hidden="true">
 	<div class="modal-dialog" role="document">
 		<div class="modal-content">
@@ -75,6 +127,7 @@
 <script src="/static/js/layer/layer.js"></script>
 <script src="/static/js/jquery-qrcode-1.0.min.js"></script>
 <script src="/static/js/clipboard-1.7.1.min.js"></script>
+{if $passkey_login}<script src="/static/js/passkey.js"></script>{/if}
 <script>
 var commonData = {secret:null,qrcode:null};
 function saveAccount(obj){
@@ -165,6 +218,39 @@ function close_totp(){
 			}else{
 				layer.alert(res.msg, {icon: 2});
 			}
+		});
+	});
+}
+function open_passkey(){
+	$('#modal-passkey').modal('show');
+	$("#passkey_password").focus();
+}
+function bind_passkey(){
+	var ii = layer.load(2, {shade:[0.1,'#fff']});
+	Passkey.register($("#passkey_password").val()).then(function(){
+		layer.close(ii);
+		layer.alert('Passkey绑定成功', {icon: 1}, function(){
+			window.location.reload();
+		});
+	}).catch(function(err){
+		layer.close(ii);
+		layer.alert(err.message, {icon: 2});
+	});
+	return false;
+}
+function delete_passkey(id){
+	layer.confirm('确定要删除该Passkey吗？删除后将无法再用它登录。', {
+		btn: ['确定','取消']
+	}, function(){
+		var ii = layer.load(2, {shade:[0.1,'#fff']});
+		Passkey.remove(id).then(function(){
+			layer.close(ii);
+			layer.alert('Passkey已删除', {icon: 1}, function(){
+				window.location.reload();
+			});
+		}).catch(function(err){
+			layer.close(ii);
+			layer.alert(err.message, {icon: 2});
 		});
 	});
 }

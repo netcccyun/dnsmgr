@@ -157,6 +157,9 @@ class User extends BaseController
                 return json(['code' => -1, 'msg' => '当前登录用户无法删除']);
             }
             Db::name('user')->where('id', $id)->delete();
+            if (checkTableExists('passkey')) {
+                Db::name('passkey')->where('uid', $id)->delete();
+            }
             return json(['code' => 0]);
         }
         return json(['code' => -3]);

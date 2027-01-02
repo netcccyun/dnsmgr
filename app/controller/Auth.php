@@ -3,6 +3,7 @@
 namespace app\controller;
 
 use app\BaseController;
+use app\service\PasskeyService;
 use Exception;
 use think\facade\Db;
 
@@ -73,7 +74,7 @@ class Auth extends BaseController
             }
         }
 
-        return view();
+        return view('', ['passkey_login' => PasskeyService::isEnabled()]);
     }
 
     public function totp()
@@ -105,6 +106,32 @@ class Auth extends BaseController
         session('pre_login_user', null);
         session('totp_fail_count', null);
         return json(['code' => 0]);
+    }
+
+    public function passkey()
+    {
+        if (!PasskeyService::isEnabled()) return json(['code' => -1, 'msg' => '未开启Passkeys登录']);
+        $action = input('param.action');
+        $service = new PasskeyService($this->request->host(true));
+        try {
+            if ($action == 'options') {
+                return json(['code' => 0, 'data' => $service->loginOptions()]);
+            } elseif ($action == 'login') {
+                $user = $service->login(
+                    input('post.id/s', ''),
+                    input('post.clientDataJSON/s', ''),
+                    input('post.authenticatorData/s', ''),
+                    input('post.signature/s', ''),
+                    input('post.userHandle/s', '')
+                );
+                // Passkey已强制要求指纹/面容/PIN验证，本身即为多因素认证，无需再验证TOTP
+                $this->loginUser($user, ' Passkeys登录');
+                return json(['code' => 0]);
+            }
+        } catch (Exception $e) {
+            return json(['code' => -1, 'msg' => $e->getMessage()]);
+        }
+        return json(['code' => -3]);
     }
 
     public function logout()
@@ -144,9 +171,9 @@ class Auth extends BaseController
         return redirect('/record/' . $row['id']);
     }
 
-    private function loginUser($user)
+    private function loginUser($user, $remark = '')
     {
-        Db::name('log')->insert(['uid' => $user['id'], 'action' => '登录后台', 'data' => 'IP:' . $this->clientip, 'addtime' => date("Y-m-d H:i:s")]);
+        Db::name('log')->insert(['uid' => $user['id'], 'action' => '登录后台', 'data' => 'IP:' . $this->clientip . $remark, 'addtime' => date("Y-m-d H:i:s")]);
         DB::name('user')->where('id', $user['id'])->update(['lasttime' => date("Y-m-d H:i:s")]);
         $session = md5($user['id'] . $user['password']);
         $expiretime = time() + 2562000;

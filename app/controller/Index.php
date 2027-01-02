@@ -4,6 +4,7 @@ namespace app\controller;
 
 use app\BaseController;
 use app\lib\DbHelper;
+use app\service\PasskeyService;
 use Exception;
 use think\facade\Db;
 use think\facade\View;
@@ -157,6 +158,9 @@ class Index extends BaseController
             return json(['code' => 0, 'msg' => 'succ']);
         }
         View::assign('user', $this->request->user);
+        $passkey_login = PasskeyService::isEnabled();
+        View::assign('passkey_login', $passkey_login);
+        View::assign('passkeys', $passkey_login ? PasskeyService::getList($this->request->user['id']) : []);
         return view();
     }
 
@@ -192,6 +196,42 @@ class Index extends BaseController
             Db::name('user')->where('id', $this->request->user['id'])->update(['totp_open' => 0, 'totp_secret' => null]);
             return json(['code' => 0, 'msg' => 'succ']);
         }
+    }
+
+    public function passkey()
+    {
+        if (!checkPermission(1)) return $this->alert('error', '无权限');
+        if (!PasskeyService::isEnabled()) return json(['code' => -1, 'msg' => '未开启Passkeys登录']);
+        $user = $this->request->user;
+        $action = input('param.action');
+        $service = new PasskeyService($this->request->host(true));
+        try {
+            if ($action == 'options') {
+                if (!password_verify(input('post.password/s', ''), $user['password'])) {
+                    return json(['code' => -1, 'msg' => '当前密码错误']);
+                }
+                return json(['code' => 0, 'data' => $service->registerOptions($user)]);
+            } elseif ($action == 'bind') {
+                $name = PasskeyService::browserName($this->request->header('user-agent', ''));
+                $service->register($user, $name, input('post.clientDataJSON/s', ''), input('post.attestationObject/s', ''));
+                $this->passkeyLog('绑定Passkey', $name);
+                return json(['code' => 0, 'msg' => 'succ']);
+            } elseif ($action == 'delete') {
+                $row = Db::name('passkey')->where('id', input('post.id/d'))->where('uid', $user['id'])->find();
+                if (!$row) return json(['code' => -1, 'msg' => 'Passkey不存在']);
+                Db::name('passkey')->where('id', $row['id'])->delete();
+                $this->passkeyLog('删除Passkey', $row['name']);
+                return json(['code' => 0, 'msg' => 'succ']);
+            }
+        } catch (Exception $e) {
+            return json(['code' => -1, 'msg' => $e->getMessage()]);
+        }
+        return json(['code' => -3]);
+    }
+
+    private function passkeyLog($action, $name)
+    {
+        Db::name('log')->insert(['uid' => $this->request->user['id'], 'action' => $action, 'data' => $name . ' IP:' . $this->clientip, 'addtime' => date("Y-m-d H:i:s")]);
     }
 
     public function test()

@@ -26,6 +26,7 @@ Route::any('/login', 'auth/login')->middleware(SessionInit::class)
 ->middleware(ViewOutput::class);
 Route::get('/verifycode', 'auth/verifycode')->middleware(SessionInit::class);
 Route::post('/auth/totp', 'auth/totp')->middleware(SessionInit::class);
+Route::post('/auth/passkey/:action', 'auth/passkey')->middleware(SessionInit::class);
 Route::get('/logout', 'auth/logout');
 Route::any('/quicklogin', 'auth/quicklogin');
 Route::any('/dmtask/status', 'dmonitor/status');
@@ -40,6 +41,7 @@ Route::group(function () {
     Route::get('/cleancache', 'index/cleancache');
     Route::any('/setpwd', 'index/setpwd');
     Route::any('/totp/:action', 'index/totp');
+    Route::post('/passkey/:action', 'index/passkey')->middleware(SessionInit::class);
     Route::get('/test', 'index/test');
 
     Route::post('/user/data', 'user/user_data');
